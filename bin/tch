@@ -1,0 +1,20 @@
+#!/bin/bash
+
+FILE="/tmp/claude_hooks_say_is_active"
+
+# If the file does not exist, initialize it with 'true'
+if [ ! -f "$FILE" ]; then
+  echo "true" > "$FILE"
+fi
+
+# Read the current state
+CURRENT=$(cat "$FILE")
+
+# Toggle the value
+if [ "$CURRENT" == "true" ]; then
+  echo "false" > "$FILE"
+  echo "🔴 Hooks disabled."
+else
+  echo "true" > "$FILE"
+  echo "🟢 Hooks enabled."
+fi

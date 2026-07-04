@@ -1,3 +1,13 @@
+# Prefer local dev build if present, else use mise-installed version
+tg() {
+  local local_tg="${HOME}/projects/me/tg/target/release/tg"
+  if [[ -x "$local_tg" ]]; then
+    "$local_tg" "$@"
+  else
+    command tg "$@"
+  fi
+}
+
 command_exists() {
   command -v "$1" > /dev/null 2>&1
 }
@@ -29,3 +39,31 @@ blue()   { echo "\e[0;34m${1}\e[0m" }
 red()    { echo "\e[0;31m${1}\e[0m" }
 yellow() { echo "\e[0;33m${1}\e[0m" }
 lilac()  { echo "\e[0;36m${1}\e[0m" }
+
+# pw-load: load all secrets (SSH key via Bitwarden + API tokens via 1Password)
+pw-load() {
+  bw-load
+  op-load
+}
+
+help() {
+  cat <<'EOF'
+SECRETS
+  pw-load       load all secrets: SSH key (Bitwarden) + API tokens (1Password)
+  bw-load       add SSH key to ssh-agent + export Claude tokens from disk
+  claude-setup  one-time: fetch Claude tokens from Bitwarden and write to disk
+  op-load       export API tokens from 1Password Employee vault (GITHUB_PACKAGES_TOKEN, etc.)
+
+DOTFILES  (managed by chezmoi, source: ~/dotfiles)
+  che add FILE  adopt a file into the dotfile repo and manage it
+  che edit FILE edit a managed dotfile (opens source, apply to re-deploy)
+  che apply     apply dotfile changes to the home directory
+  che diff      show what would change if you ran apply
+  che status    show managed files with pending changes
+  che cd        cd into the dotfile source directory
+
+SHELL SCRIPTS  (~/.config/dotfile_source/)
+  sit NAME      source a dotfile_source script by basename (e.g. sit 030-aliases)
+
+EOF
+}
