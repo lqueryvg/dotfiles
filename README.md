@@ -29,7 +29,21 @@ bw-setup
 - Write the private key to `~/.ssh/lqueryvg-github` (mode 600)
 - Add it to the SSH agent
 
-After a machine restart, run `bw-load` to re-add the key to the agent. The SSH agent is shared across all terminal sessions for your user, so one call per boot is enough.
+After a machine restart, run `bw-load` to re-add the key to the agent and reload Claude tokens. The SSH agent is shared across all terminal sessions for your user, so one call per boot is enough.
+
+### Claude Code (WORK + OTHER accounts)
+
+Run once after first bootstrap on a new machine (requires Bitwarden to be logged in):
+
+```sh
+claude-setup
+```
+
+`claude-setup` will:
+- Prompt for your Bitwarden master password
+- Write OAuth tokens for both accounts to `~/.claude-work-token` and `~/.claude-other-token` (mode 600)
+
+`bw-load` picks these up on subsequent boots — no further password prompts. Use `claude-work` and `claude-other` aliases to switch accounts. Bare `claude` is intentionally disabled.
 
 ### 1Password (API tokens)
 
