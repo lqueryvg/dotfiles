@@ -23,4 +23,4 @@ fi
 # Final escape hatch for anything that shouldn't be in the repo
 if [[ -f "${HOME}/.dotfiles.local" ]]; then source "${HOME}/.dotfiles.local"; fi
 
-[[ $SHLVL -eq 1 ]] && echo "run \"help\" for help"
+if [[ $SHLVL -eq 1 ]]; then echo "run \"help\" for help"; fi
