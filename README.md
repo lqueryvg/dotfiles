@@ -13,8 +13,13 @@ Wait for the install dialog to finish (it can open behind the Terminal window). 
 Then bootstrap. No SSH key is needed yet: the repo is public and is cloned over HTTPS. The key is installed later by `bw-setup`.
 
 ```sh
-curl -fsLS get.chezmoi.io | sh -s -- -b ~/.local/bin init --apply --source ~/dotfiles github.com/lqueryvg/dotfiles
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply --source ~/dotfiles github.com/lqueryvg/dotfiles
 ```
+
+Use this exact form: piping the installer into `sh` (`curl ... | sh`) cuts the scripts off
+from the keyboard, and the Homebrew install then fails with "insufficient permissions".
+
+If the bootstrap stops part-way, don't run it again: run `~/.local/bin/chezmoi apply` to resume.
 
 What to expect:
 
