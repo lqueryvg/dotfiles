@@ -90,6 +90,14 @@ After that, every new shell runs `bw-load` silently to re-add the key to the age
 git -C ~/dotfiles remote set-url origin git@github.com:lqueryvg/dotfiles.git
 ```
 
+### GitHub CLI
+
+```sh
+gh auth login
+```
+
+Needed by `gh` and by the `git open` alias (opens the current repo and branch on GitHub).
+
 ### Claude Code
 
 During bootstrap, chezmoi asks for your Claude account names (space-separated). They are
