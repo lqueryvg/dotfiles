@@ -21,6 +21,15 @@ from the keyboard, and the Homebrew install then fails with "insufficient permis
 
 If the bootstrap stops part-way, don't run it again: run `~/.local/bin/chezmoi apply` to resume.
 
+If the Homebrew step fails with "insufficient permissions for /opt/homebrew", install Homebrew
+by hand (it asks for your Mac password; ignore its "Next steps", the dotfiles set up PATH),
+then resume:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+~/.local/bin/chezmoi apply
+```
+
 What to expect:
 
 1. A prompt for your **Claude account names** (see [Claude Code](#claude-code) below).
