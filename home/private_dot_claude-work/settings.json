@@ -1,7 +1,9 @@
 {
+  "includeCoAuthoredBy": false,
   "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true
   },
+  "editorMode": "vim",
   "voiceEnabled": true,
-  "includeCoAuthoredBy": false
+  "model": "opus"
 }
