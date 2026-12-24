@@ -64,9 +64,13 @@ These steps require interactive authentication and cannot be automated.
 
 Run once after first bootstrap on a new machine:
 
-1. Open the Bitwarden desktop app (installed by the Brewfile), log in, and enable
-   Touch ID unlock plus the integration setting that lets the CLI unlock through the
-   app (needed for `bw unlock --biometrics`). Copy the settings from your existing machine.
+1. Make sure Touch ID has a fingerprint (System Settings → Touch ID & Password). Then open the
+   Bitwarden desktop app (installed by the Brewfile), log in with your master password, open
+   Settings (Cmd-,) and turn on:
+   - **Security → Unlock with Touch ID** (and optionally **Ask for Touch ID on app start**)
+   - **Allow browser integration** and **Require verification for browser integration**
+
+   These are what `bw unlock --biometrics` (used by `bw-setup`) relies on.
 2. In a terminal:
 
 ```sh
@@ -75,6 +79,16 @@ bw login lqueryvg@gmail.com
 
 # Fetch SSH key from Bitwarden vault and install to ~/.ssh/lqueryvg-github
 bw-setup
+```
+
+If `bw-setup` fails to unlock with Touch ID, do the same with your master password instead:
+
+```sh
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+export BW_SESSION=$(bw unlock --raw)
+bw get item lqueryvg-github | jq -r .notes > ~/.ssh/lqueryvg-github
+chmod 600 ~/.ssh/lqueryvg-github && ssh-add ~/.ssh/lqueryvg-github
+unset BW_SESSION
 ```
 
 `bw-setup` will:
