@@ -50,8 +50,8 @@ help() {
   cat <<'EOF'
 SECRETS
   pw-load       load all secrets: SSH key (Bitwarden) + API tokens (1Password)
-  bw-load       add SSH key to ssh-agent + export Claude tokens from disk
-  claude-setup  one-time: fetch Claude tokens from Bitwarden and write to disk
+  bw-setup      one-time: fetch GitHub SSH key from Bitwarden and write to disk
+  bw-load       add SSH key to ssh-agent (runs automatically in every shell)
   op-load       export API tokens from 1Password Employee vault (GITHUB_PACKAGES_TOKEN, etc.)
 
 DOTFILES  (managed by chezmoi, source: ~/dotfiles)
