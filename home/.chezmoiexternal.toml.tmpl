@@ -1,5 +1,5 @@
 {{- if eq .chezmoi.os "darwin" }}
-# MesloLGS NF: the font used by kitty, alacritty, ghostty and wezterm configs
+# MesloLGS NF: the font used by the kitty config
 {{- range list "Regular" "Bold" "Italic" "Bold Italic" }}
 ["Library/Fonts/MesloLGS NF {{ . }}.ttf"]
     type = "file"
