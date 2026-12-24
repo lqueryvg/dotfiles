@@ -1,6 +1,6 @@
 # Philosophy: Homebrew is a last resort — only for tools with no viable mise path.
 # Tools managed by mise (not here): gh, fzf, jq, terraform, ripgrep, zoxide, java (temurin-21), maven
-# Deferred to mise (pending investigation): colima, docker, cookiecutter, postgresql@14
+# Deferred to mise (pending investigation): colima, docker
 
 tap "ankitpokhrel/jira-cli"
 tap "isindir/git-get"
@@ -18,10 +18,8 @@ brew "docker-credential-helper"  # Keychain credential storage for Docker
 # --- Data / PDF ---
 brew "pandoc"           # document format converter
 brew "poppler"          # PDF rendering (pdftotext etc.)
-brew "postgresql@14"    # PostgreSQL (local dev)
 
 # --- Project tooling ---
-brew "cookiecutter"     # Project scaffolding from templates
 brew "jira-cli"         # Jira CLI
 
 # --- Cloud ---
@@ -32,15 +30,10 @@ cask "basictex"         # minimal TeX Live distribution (LaTeX backend for pando
 cask "bitwarden"        # password manager desktop app (enables `bw unlock --biometrics`)
 cask "1password"        # password manager — desktop app acts as op CLI agent
 cask "1password-cli"    # op CLI for secret access
-cask "alacritty"        # Terminal emulator — GPU-accelerated, TOML config
 cask "claude-code"      # Claude Code CLI
 cask "finicky"          # Browser router
-{{ if ge .macos_major 13 -}}
-cask "ghostty"          # Terminal emulator (requires macOS 13+)
-{{ end -}}
 cask "isindir/git-get/git-get"  # Clone multiple repos via Gitfile
 cask "kitty"            # Terminal emulator — xterm-like plain-text config
-cask "wezterm"          # Terminal emulator — Lua config, highly configurable
 
 # --- Heavyweight apps (not installed by default) ---
 # cask "intellij-idea"    # IntelliJ IDEA Ultimate — install manually if needed
