@@ -8,13 +8,30 @@ On a fresh Mac, install the Xcode Command Line Tools first (chezmoi needs git):
 xcode-select --install
 ```
 
-Then bootstrap:
+Wait for the install dialog to finish (it can open behind the Terminal window). `git --version` should then print a version.
+
+Then bootstrap. No SSH key is needed yet: the repo is public and is cloned over HTTPS. The key is installed later by `bw-setup`.
 
 ```sh
 curl -fsLS get.chezmoi.io | sh -s -- -b ~/.local/bin init --apply --source ~/dotfiles github.com/lqueryvg/dotfiles
 ```
 
-This installs Homebrew packages, mise tools, the MesloLGS NF font, vim plugins and macOS defaults. Open a new terminal afterwards so the shell config is loaded.
+What to expect:
+
+1. A prompt for your **Claude account names** (see [Claude Code](#claude-code) below).
+2. The Homebrew installer asks for your **Mac password** and to **press Return**.
+3. A long, sometimes silent, stretch (15 to 30 minutes) while Homebrew packages and mise tools install.
+4. Possible macOS permission pop-ups (e.g. Terminal controlling Finder): click Allow.
+
+This installs Homebrew itself, Homebrew packages, mise and its tools, the MesloLGS NF font, vim plugins and macOS defaults. If it stops with an error, fix the cause and re-run `~/.local/bin/chezmoi apply`: steps that already succeeded are skipped.
+
+Then open a new terminal (e.g. kitty) so the shell config is loaded, and check everything:
+
+```sh
+cd ~/dotfiles && mise run test
+```
+
+Apps not in the Brewfile (e.g. Firefox, Chrome, Slack, VS Code) are not installed: install them by hand.
 
 ---
 
@@ -67,6 +84,8 @@ and run `chezmoi apply`. To bring local edits to the shared config back into the
 copy them into `claude/` and commit.
 
 ### 1Password (API tokens)
+
+First open the 1Password app, sign in, and enable **Settings → Developer → Integrate with 1Password CLI**. Then:
 
 ```sh
 # Load API tokens into the current shell session
