@@ -77,6 +77,29 @@ name `X` you get a `claude-X` alias using config dir `~/.claude-X`. The first ac
 gets the shared config from `claude/` (CLAUDE.md, settings.json, commands) whenever it changes.
 Bare `claude` is intentionally disabled when any accounts are set.
 
+#### What to enter at the prompt
+
+Enter the names separated by spaces, **main account first**: only the first one gets the
+shared config. Leave it blank if you don't use Claude Code on this machine.
+
+To copy them from a laptop that already has this environment, run there:
+
+```sh
+chezmoi execute-template '{{ .claudeAccounts }}'
+```
+
+If that prints nothing (a machine set up before account names moved out of the repo), list
+the account config dirs instead. Each `~/.claude-X` dir is an account named `X`:
+
+```sh
+for d in ~/.claude-*/; do basename "$d"; done | sed 's/^\.claude-//'
+```
+
+Otherwise, pick short names for your accounts yourself (e.g. `work personal`). The name only
+sets the alias (`claude-work`) and config dir (`~/.claude-work`), so any name works.
+
+The prompt is asked only once. To change the answer later, see below.
+
 Run each `claude-X` once and log in with `/login`.
 
 To change the accounts later, edit `claudeAccounts` in `~/.config/chezmoi/chezmoi.toml`
