@@ -19,7 +19,13 @@ sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply --source ~/
 Use this exact form: piping the installer into `sh` (`curl ... | sh`) cuts the scripts off
 from the keyboard, and the Homebrew install then fails with "insufficient permissions".
 
-If the bootstrap stops part-way, don't run it again: run `~/.local/bin/chezmoi apply` to resume.
+If the bootstrap stops part-way, don't run it again. Fix the cause, then resume (the first
+command writes all files, the second runs the install scripts; finished steps are skipped):
+
+```sh
+~/.local/bin/chezmoi apply --exclude=scripts
+~/.local/bin/chezmoi apply
+```
 
 If the Homebrew step fails with "insufficient permissions for /opt/homebrew", install Homebrew
 by hand (it asks for your Mac password; ignore its "Next steps", the dotfiles set up PATH),
@@ -27,6 +33,7 @@ then resume:
 
 ```sh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+~/.local/bin/chezmoi apply --exclude=scripts
 ~/.local/bin/chezmoi apply
 ```
 
@@ -37,7 +44,7 @@ What to expect:
 3. A long, sometimes silent, stretch (15 to 30 minutes) while Homebrew packages and mise tools install.
 4. Possible macOS permission pop-ups (e.g. Terminal controlling Finder): click Allow.
 
-This installs Homebrew itself, Homebrew packages, mise and its tools, the MesloLGS NF font, vim plugins and macOS defaults. If it stops with an error, fix the cause and re-run `~/.local/bin/chezmoi apply`: steps that already succeeded are skipped.
+This installs Homebrew itself, Homebrew packages, mise and its tools, the MesloLGS NF font, vim plugins and macOS defaults. If it stops with an error, see the resume commands above.
 
 Then open a new terminal (e.g. kitty) so the shell config is loaded, and check everything:
 
