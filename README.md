@@ -54,13 +54,17 @@ git -C ~/dotfiles remote set-url origin git@github.com:lqueryvg/dotfiles.git
 
 ### Claude Code
 
-Run `claude-work` and log in with `/login` on first use. The login is stored in `~/.claude-work`. Bare `claude` is intentionally disabled.
+During bootstrap, chezmoi asks for your Claude account names (space-separated). They are
+stored only in the local `~/.config/chezmoi/chezmoi.toml`, never in this repo. For each
+name `X` you get a `claude-X` alias using config dir `~/.claude-X`. The first account also
+gets the shared config from `claude/` (CLAUDE.md, settings.json, commands) whenever it changes.
+Bare `claude` is intentionally disabled when any accounts are set.
 
-Extra Claude accounts can be added as aliases in `~/.dotfiles.local` (not committed), e.g.:
+Run each `claude-X` once and log in with `/login`.
 
-```sh
-alias claude-other='_claude_cli_with_claude_account "$HOME/.claude-other"'
-```
+To change the accounts later, edit `claudeAccounts` in `~/.config/chezmoi/chezmoi.toml`
+and run `chezmoi apply`. To bring local edits to the shared config back into the repo,
+copy them into `claude/` and commit.
 
 ### 1Password (API tokens)
 

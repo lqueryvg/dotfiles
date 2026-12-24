@@ -3,6 +3,10 @@
 {{- if eq .chezmoi.os "darwin" -}}
 {{-   $macosMajor = output "sw_vers" "-productVersion" | splitList "." | first | int -}}
 {{- end -}}
+{{- $claudeAccounts := "" -}}
+{{- if not $isCI -}}
+{{-   $claudeAccounts = promptStringOnce . "claudeAccounts" "Claude account names, space-separated (first one gets the shared config; blank for none)" -}}
+{{- end }}
 
 sourceDir = "{{ .chezmoi.homeDir }}/dotfiles"
 
@@ -11,6 +15,7 @@ sourceDir = "{{ .chezmoi.homeDir }}/dotfiles"
     gitEmail       = "lqueryvg@gmail.com"
     is_ci_workflow = {{ $isCI }}
     macos_major    = {{ $macosMajor }}
+    claudeAccounts = {{ $claudeAccounts | quote }}
 
 [add]
     secrets = "error"

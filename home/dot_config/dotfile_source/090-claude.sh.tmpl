@@ -1,0 +1,13 @@
+{{- /* Account names come from local chezmoi data (claudeAccounts), never the repo */ -}}
+{{- $accts := list -}}
+{{- if hasKey . "claudeAccounts" }}{{ $accts = .claudeAccounts | trim | splitList " " | compact }}{{ end -}}
+_claude_cli_with_claude_account() { local dir="$1"; shift; CLAUDE_CONFIG_DIR="$dir" command claude "$@"; }
+{{- if $accts }}
+{{  range $accts }}
+alias claude-{{ . }}='_claude_cli_with_claude_account "$HOME/.claude-{{ . }}"'
+{{- end }}
+
+{{- $names := list }}{{ range $accts }}{{ $names = append $names (printf "claude-%s" .) }}{{ end }}
+
+claude() { echo >&2 "Use {{ join " or " $names }} (or 'command claude' to bypass)."; return 1; }
+{{- end }}

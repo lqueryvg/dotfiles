@@ -1,0 +1,22 @@
+{{- $accts := list -}}
+{{- if hasKey . "claudeAccounts" }}{{ $accts = .claudeAccounts | trim | splitList " " | compact }}{{ end -}}
+#!/usr/bin/env bash
+{{ template "script_utils.bash" . }}
+# Copies the shared Claude Code config (repo: claude/) into the config dir of the
+# first account in the local claudeAccounts setting. Re-runs when the files change.
+# claude config hash: {{ output "sh" "-c" (printf "cd %q/../claude && find . -type f | sort | xargs shasum" .chezmoi.sourceDir) | sha256sum }}
+set -euo pipefail
+
+{{ if $accts -}}
+src="{{ .chezmoi.sourceDir }}/../claude"
+dest="${HOME}/.claude-{{ first $accts }}"
+log_info "Installing shared Claude config into ${dest}..."
+install -d -m 700 "${dest}"
+(cd "${src}" && find . -type f) | while read -r f; do
+  mkdir -p "${dest}/$(dirname "${f}")"
+  install -m 644 "${src}/${f}" "${dest}/${f}"
+done
+log_success "Claude config installed"
+{{ else -}}
+log_info "No claudeAccounts set, skipping Claude config"
+{{ end -}}
