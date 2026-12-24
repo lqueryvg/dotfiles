@@ -1,0 +1,59 @@
+# Note that default is to search recursively (default, but good to keep in mind)
+
+# Smart case: handleAuth = case sensitive, handleauth = case INsensitive
+--smart-case
+
+# search hidden dirs (.) too
+--hidden
+
+# max output columns
+--max-columns=120
+
+# Exclude specific directories globally
+--glob=!**/node_modules/*
+--glob=!**/cmaps/*
+--glob=!**/pdfjs/*
+--glob=!**/erpReports/*
+--glob=!**/*fonts/*
+--glob=!**/.git/*
+--glob=!**/.svn/*
+--glob=!**/__pycache__/*
+--glob=!**/tex/*
+--glob=!build/*
+--glob=!dist/*
+
+# Exclude specific file types
+--glob=!*.jks
+--glob=!*.mbz
+--glob=!*.log
+--glob=!*.tmp
+--glob=!*.png
+--glob=!*.pdf
+--glob=!*.gif
+--glob=!*.swf
+--glob=!*.parquet
+--glob=!*.jpg
+--glob=!*.jpeg
+--glob=!*.docx
+--glob=!*.doc
+--glob=!*.zip
+--glob=!*.mov
+--glob=!*.mp4
+--glob=!*.mp3
+--glob=!*.ico
+--glob=!*.gz
+--glob=!*.jar
+--glob=!*.webp
+--glob=!*.xlsx
+--glob=!*.xcf
+--glob=!*.avif
+--glob=!*.mo
+--glob=!*.ttf
+--glob=!*.bin
+--glob=!*.woff2
+--glob=!*.exe
+
+# Very domain specifics
+--glob=!**/legal-policies/index.json
+--glob=!**/doc/openapi.yaml
+--glob=!**/doc/api10.html
