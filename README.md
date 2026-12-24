@@ -2,9 +2,19 @@
 
 ## Quick start
 
+On a fresh Mac, install the Xcode Command Line Tools first (chezmoi needs git):
+
+```sh
+xcode-select --install
+```
+
+Then bootstrap:
+
 ```sh
 curl -fsLS get.chezmoi.io | sh -s -- -b ~/.local/bin init --apply --source ~/dotfiles github.com/lqueryvg/dotfiles
 ```
+
+This installs Homebrew packages, mise tools, the MesloLGS NF font, vim plugins and macOS defaults. Open a new terminal afterwards so the shell config is loaded.
 
 ---
 
@@ -16,34 +26,41 @@ These steps require interactive authentication and cannot be automated.
 
 Run once after first bootstrap on a new machine:
 
+1. Open the Bitwarden desktop app (installed by the Brewfile), log in, and enable
+   Touch ID unlock plus the integration setting that lets the CLI unlock through the
+   app (needed for `bw unlock --biometrics`). Copy the settings from your existing machine.
+2. In a terminal:
+
 ```sh
-# 1. Log in (requires email OTP on new devices)
+# Log in the CLI (requires email OTP on new devices)
 bw login lqueryvg@gmail.com
 
-# 2. Fetch SSH key from Bitwarden vault and install to ~/.ssh/lqueryvg-github
+# Fetch SSH key from Bitwarden vault and install to ~/.ssh/lqueryvg-github
 bw-setup
 ```
 
 `bw-setup` will:
-- Prompt for your master password to unlock the vault
+- Unlock the vault with Touch ID via the desktop app
 - Write the private key to `~/.ssh/lqueryvg-github` (mode 600)
 - Add it to the SSH agent
 
-After a machine restart, run `bw-load` to re-add the key to the agent and reload Claude tokens. The SSH agent is shared across all terminal sessions for your user, so one call per boot is enough.
+After that, every new shell runs `bw-load` silently to re-add the key to the agent (e.g. after a restart). Run `bw-load` by hand to see any errors.
 
-### Claude Code (WORK + OTHER accounts)
-
-Run once after first bootstrap on a new machine (requires Bitwarden to be logged in):
+3. Switch the dotfiles remote to SSH so you can push (the bootstrap clones over HTTPS):
 
 ```sh
-claude-setup
+git -C ~/dotfiles remote set-url origin git@github.com:lqueryvg/dotfiles.git
 ```
 
-`claude-setup` will:
-- Prompt for your Bitwarden master password
-- Write OAuth tokens for both accounts to `~/.claude-work-token` and `~/.claude-other-token` (mode 600)
+### Claude Code
 
-`bw-load` picks these up on subsequent boots — no further password prompts. Use `claude-work` and `claude-other` aliases to switch accounts. Bare `claude` is intentionally disabled.
+Run `claude-work` and log in with `/login` on first use. The login is stored in `~/.claude-work`. Bare `claude` is intentionally disabled.
+
+Extra Claude accounts can be added as aliases in `~/.dotfiles.local` (not committed), e.g.:
+
+```sh
+alias claude-other='_claude_cli_with_claude_account "$HOME/.claude-other"'
+```
 
 ### 1Password (API tokens)
 
