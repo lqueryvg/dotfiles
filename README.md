@@ -69,20 +69,13 @@ Run once after first bootstrap on a new machine:
 2. In a terminal:
 
 ```sh
-# Log in the CLI (requires email OTP on new devices)
-bw login lqueryvg@gmail.com
-
-# Fetch SSH key from Bitwarden vault and install to ~/.ssh/lqueryvg-github
-# (asks for your master password)
+# Log in if needed, fetch the SSH key from the vault and install it to ~/.ssh/lqueryvg-github
 bw-setup
 ```
 
-`bw login` prints an `export BW_SESSION=...` hint: you can ignore it. `bw-setup` reuses
-`BW_SESSION` if it is set and still valid, otherwise it asks for your master password.
-Never paste the session value anywhere: it unlocks your vault.
-
 `bw-setup` will:
-- Unlock the vault (reusing `BW_SESSION` if valid, otherwise asking for your master password)
+- Log in to Bitwarden if needed (email, master password, and an email code on a new
+  device), or just unlock if already logged in: one master-password prompt either way
 - Write the private key to `~/.ssh/lqueryvg-github` (mode 600)
 - Add it to the SSH agent
 

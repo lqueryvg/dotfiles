@@ -15,11 +15,15 @@ bw-setup() {
     return 0
   fi
 
-  # Reuse an existing session if it is still valid, otherwise prompt for the master password
-  local session="${BW_SESSION:-}"
-  if [[ -z "$session" ]] || ! BW_SESSION="$session" bw unlock --check >/dev/null 2>&1; then
-    session=$(bw unlock --raw) || { echo "bw-setup: unlock failed (run 'bw login' first?)" >&2; return 1; }
-  fi
+  # Get a session with at most one master-password prompt:
+  # reuse a valid BW_SESSION, else unlock if logged in, else log in (which also unlocks)
+  local session="${BW_SESSION:-}" bw_status
+  bw_status=$(BW_SESSION="$session" bw status 2>/dev/null | jq -r '.status')
+  case "$bw_status" in
+    unlocked) ;;
+    locked) session=$(bw unlock --raw) || { echo "bw-setup: unlock failed" >&2; return 1; } ;;
+    *)      session=$(bw login --raw)  || { echo "bw-setup: login failed" >&2; return 1; } ;;
+  esac
 
   local private_key
   private_key=$(BW_SESSION="$session" bw get item "lqueryvg-github" | jq -r '.notes')
