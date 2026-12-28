@@ -64,13 +64,8 @@ These steps require interactive authentication and cannot be automated.
 
 Run once after first bootstrap on a new machine:
 
-1. Make sure Touch ID has a fingerprint (System Settings → Touch ID & Password). Then open the
-   Bitwarden desktop app (installed by the Brewfile), log in with your master password, open
-   Settings (Cmd-,) and turn on:
-   - **Security → Unlock with Touch ID** (and optionally **Ask for Touch ID on app start**)
-   - **Allow browser integration** and **Require verification for browser integration**
-
-   These are what `bw unlock --biometrics` (used by `bw-setup`) relies on.
+1. Optional: open the Bitwarden desktop app (installed by the Brewfile), log in, and turn on
+   **Settings → Security → Unlock with Touch ID** for the app itself. The `bw` CLI does not use it.
 2. In a terminal:
 
 ```sh
@@ -78,21 +73,16 @@ Run once after first bootstrap on a new machine:
 bw login lqueryvg@gmail.com
 
 # Fetch SSH key from Bitwarden vault and install to ~/.ssh/lqueryvg-github
+# (asks for your master password)
 bw-setup
 ```
 
-If `bw-setup` fails to unlock with Touch ID, do the same with your master password instead:
-
-```sh
-mkdir -p ~/.ssh && chmod 700 ~/.ssh
-export BW_SESSION=$(bw unlock --raw)
-bw get item lqueryvg-github | jq -r .notes > ~/.ssh/lqueryvg-github
-chmod 600 ~/.ssh/lqueryvg-github && ssh-add ~/.ssh/lqueryvg-github
-unset BW_SESSION
-```
+`bw login` prints an `export BW_SESSION=...` hint: you can ignore it. `bw-setup` reuses
+`BW_SESSION` if it is set and still valid, otherwise it asks for your master password.
+Never paste the session value anywhere: it unlocks your vault.
 
 `bw-setup` will:
-- Unlock the vault with Touch ID via the desktop app
+- Unlock the vault (reusing `BW_SESSION` if valid, otherwise asking for your master password)
 - Write the private key to `~/.ssh/lqueryvg-github` (mode 600)
 - Add it to the SSH agent
 

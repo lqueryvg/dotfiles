@@ -15,12 +15,18 @@ bw-setup() {
     return 0
   fi
 
-  local session
-  session=$(bw unlock --biometrics) || { echo "bw-setup: unlock failed" >&2; return 1; }
+  # Reuse an existing session if it is still valid, otherwise prompt for the master password
+  local session="${BW_SESSION:-}"
+  if [[ -z "$session" ]] || ! BW_SESSION="$session" bw unlock --check >/dev/null 2>&1; then
+    session=$(bw unlock --raw) || { echo "bw-setup: unlock failed (run 'bw login' first?)" >&2; return 1; }
+  fi
 
   local private_key
-  private_key=$(BW_SESSION="$session" bw get item "lqueryvg-github" | jq -r '.notes') \
-    || { echo "bw-setup: failed to retrieve key" >&2; return 1; }
+  private_key=$(BW_SESSION="$session" bw get item "lqueryvg-github" | jq -r '.notes')
+  if [[ -z "$private_key" || "$private_key" == "null" ]]; then
+    echo "bw-setup: failed to retrieve key" >&2
+    return 1
+  fi
 
   mkdir -p "$HOME/.ssh"
   chmod 700 "$HOME/.ssh"
