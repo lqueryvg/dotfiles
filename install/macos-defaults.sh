@@ -22,7 +22,7 @@ defaults write NSGlobalDomain InitialKeyRepeat    -int 15
 
 # ---------------------------------------------------------------------------
 # Trackpad: tap to click (built-in, Bluetooth, and login screen).
-# Takes effect after logging out and back in.
+# Applied immediately by activateSettings at the end of this script.
 # ---------------------------------------------------------------------------
 defaults write com.apple.AppleMultitouchTrackpad Clicking                    -bool true
 defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking   -bool true
@@ -47,3 +47,6 @@ defaults write com.apple.screencapture location   -string "${HOME}/Desktop/scree
 # ---------------------------------------------------------------------------
 killall Finder 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
+
+# Apply changed user settings (e.g. tap to click) without logging out
+/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
