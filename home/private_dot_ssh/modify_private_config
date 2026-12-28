@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ensure ~/.ssh/config starts with an Include of the dotfiles-managed settings,
+# keeping everything else in the file exactly as it is (or create it if missing).
+line='Include ~/.ssh/dotfiles.conf'
+current=$(cat)
+if printf '%s\n' "$current" | grep -qxF "$line"; then
+  printf '%s\n' "$current"
+else
+  printf '%s\n' "$line"
+  [ -n "$current" ] && printf '\n%s\n' "$current"
+fi
+exit 0
