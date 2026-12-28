@@ -60,9 +60,25 @@ Apps not in the Brewfile (e.g. Firefox, Chrome, Slack, VS Code) are not installe
 
 These steps require interactive authentication and cannot be automated.
 
-### Bitwarden (SSH key)
+### Bitwarden (SSH keys)
 
-Run once after first bootstrap on a new machine:
+SSH keys (GitHub, Azure DevOps) come from Bitwarden in one of two ways. The shell picks
+automatically: the agent if it is enabled and the app is running, otherwise key files.
+
+#### Option A: Bitwarden SSH agent (keys never touch disk)
+
+1. Open the Bitwarden desktop app, log in, and in **Settings** turn on **Enable SSH agent**.
+   Optionally set **Ask for authorization when using SSH agent** to "Remember until vault is locked".
+2. Make sure your keys are **SSH key** items in the vault (**New → SSH key**: generate one,
+   or **Import key from clipboard**). To import an existing key file:
+   `pbcopy < ~/.ssh/lqueryvg-github`, then import, then clear the clipboard.
+3. Open a new terminal and check: `ssh-add -l` lists the vault keys, and
+   `ssh -T git@github.com` says hello.
+
+The app must be running and unlocked when you use git over SSH.
+
+#### Option B: key file in ~/.ssh
+
 
 1. Optional: open the Bitwarden desktop app (installed by the Brewfile), log in, and turn on
    **Settings → Security → Unlock with Touch ID** for the app itself. The `bw` CLI does not use it.
