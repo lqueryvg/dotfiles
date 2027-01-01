@@ -1,0 +1,36 @@
+{
+  "includeCoAuthoredBy": false,
+  "enabledPlugins": {
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "editorMode": "vim",
+  "voiceEnabled": true,
+  "model": "opus",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/claude-shared/hooks/drift-check"
+          },
+          {
+            "type": "command",
+            "command": "~/.config/coord/hook"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/coord/hook"
+          }
+        ]
+      }
+    ]
+  }
+}

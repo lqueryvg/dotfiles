@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SessionStart hook: warns the session when live Claude/coord config differs from dotfiles. Silent when in sync.
+# Never fails the session.
+set -uo pipefail
+trap 'exit 0' ERR
+cat >/dev/null   # hook input not needed
+mkdir -p "$HOME/.local/state/coord" && printf '%s drift-check dir=%s\n' "$(date '+%F %T')" "${CLAUDE_PROJECT_DIR:-?}" >> "$HOME/.local/state/coord/hook.log" 2>/dev/null || true
+msgs=()
+cfg=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+shared=$HOME/.config/claude-shared
+if command -v chezmoi >/dev/null; then
+  changed=$(chezmoi status "$shared" "$HOME/.config/coord" "$HOME/.config/mise/config.toml" 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+  [ -n "$changed" ] && msgs+=("live files differ from dotfiles: $changed(chezmoi diff shows which side changed; chezmoi apply or chezmoi re-add fixes it)")
+fi
+[ "$(readlink "$cfg/CLAUDE.md" 2>/dev/null)" = "$shared/CLAUDE.md" ] || msgs+=("$cfg/CLAUDE.md is not the link to $shared/CLAUDE.md (run chezmoi apply)")
+if command -v jq >/dev/null && [ -f "$shared/settings.json" ]; then
+  [ "$(jq -S .hooks "$cfg/settings.json" 2>/dev/null)" = "$(jq -S .hooks "$shared/settings.json")" ] \
+    || msgs+=("hooks in $cfg/settings.json differ from dotfiles (run chezmoi apply)")
+fi
+if [ ${#msgs[@]} -gt 0 ]; then
+  echo "Config drift: tell John in one line at the start of your first reply, then carry on:"
+  printf -- '- %s\n' "${msgs[@]}"
+fi
+exit 0

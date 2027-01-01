@@ -1,0 +1,41 @@
+{{- $accts := list -}}
+{{- if hasKey . "claudeAccounts" }}{{ $accts = .claudeAccounts | trim | splitList " " | compact }}{{ end -}}
+#!/usr/bin/env bash
+{{ template "script_utils.bash" . }}
+# Links the shared Claude Code config (~/.config/claude-shared, managed by chezmoi, read-only) into the config
+# dir of the first account in the local claudeAccounts setting, on every apply:
+#   CLAUDE.md and commands/*.md: symlinks, so the live files are always the dotfiles version
+#   settings.json: the shared keys (incl. hooks) merged over the live file; Claude Code's own keys are kept
+# Idempotent. A live CLAUDE.md that is a real file is moved aside (never deleted) before linking.
+set -euo pipefail
+
+{{ if $accts -}}
+src="${HOME}/.config/claude-shared"
+dest="${HOME}/.claude-{{ first $accts }}"
+install -d -m 700 "${dest}" "${dest}/commands"
+
+if [ -e "${dest}/CLAUDE.md" ] && [ ! -L "${dest}/CLAUDE.md" ]; then
+  keep="${dest}/CLAUDE.md.before-shared-$(date +%Y%m%d%H%M%S)"
+  mv "${dest}/CLAUDE.md" "${keep}"
+  log_info "Moved the old live CLAUDE.md to ${keep}"
+fi
+ln -sfn "${src}/CLAUDE.md" "${dest}/CLAUDE.md"
+
+for f in "${src}"/commands/*.md; do ln -sfn "${f}" "${dest}/commands/$(basename "${f}")"; done
+for l in "${dest}"/commands/*.md; do   # drop links to commands removed from dotfiles
+  [ -L "${l}" ] && [ ! -e "${l}" ] && rm -f "${l}"
+done
+
+if [ -f "${dest}/settings.json" ]; then
+  tmp=$(mktemp)
+  jq -s '.[0] * .[1]' "${dest}/settings.json" "${src}/settings.json" > "${tmp}"
+  if cmp -s "${tmp}" "${dest}/settings.json"; then rm -f "${tmp}"; else
+    cat "${tmp}" > "${dest}/settings.json"; rm -f "${tmp}"; log_info "Merged shared settings into ${dest}/settings.json"
+  fi
+else
+  install -m 644 "${src}/settings.json" "${dest}/settings.json"
+fi
+log_success "Claude config linked into ${dest}"
+{{ else -}}
+log_info "No claudeAccounts set, skipping Claude config"
+{{ end -}}

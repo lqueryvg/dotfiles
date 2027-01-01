@@ -116,7 +116,16 @@ Needed by `gh` and by the `git open` alias (opens the current repo and branch on
 During bootstrap, chezmoi asks for your Claude account names (space-separated). They are
 stored only in the local `~/.config/chezmoi/chezmoi.toml`, never in this repo. For each
 name `X` you get a `claude-X` alias using config dir `~/.claude-X`. The first account also
-gets the shared config from `claude/` (CLAUDE.md, settings.json, commands) whenever it changes.
+gets the shared config from `~/.config/claude-shared/` (source: `home/dot_config/claude-shared/`), linked in on
+every `chezmoi apply` by `run_after_60-claude-config.sh.tmpl`:
+
+- `CLAUDE.md` and `commands/*.md` are symlinks to the read-only shared files. Change them in the source and run
+  `chezmoi apply`; never edit the live files. Laptop-only notes (client details) go in
+  `~/.config/claude-private/CLAUDE.md`, which the shared `CLAUDE.md` imports and which is not in this repo.
+- `settings.json`: the shared keys, including the hooks, are merged over the live file; Claude Code's own
+  changes to other keys are kept.
+- A SessionStart hook (`hooks/drift-check`) tells the session when live config differs from dotfiles.
+- The coord hooks (`~/.config/coord/hook`) let parallel sessions message each other; see `~/.config/coord/`.
 Bare `claude` is intentionally disabled when any accounts are set.
 
 #### What to enter at the prompt
@@ -145,8 +154,7 @@ The prompt is asked only once. To change the answer later, see below.
 Run each `claude-X` once and log in with `/login`.
 
 To change the accounts later, edit `claudeAccounts` in `~/.config/chezmoi/chezmoi.toml`
-and run `chezmoi apply`. To bring local edits to the shared config back into the repo,
-copy them into `claude/` and commit.
+and run `chezmoi apply`. To keep a live edit made by mistake, `chezmoi re-add` it, then commit.
 
 ### 1Password (API tokens)
 
