@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# coord hook for Claude Code (SessionStart and UserPromptSubmit). Prints context for the session; silent when
+# the session's folder has no coord org above it. Register in the account's settings.json:
+#   SessionStart (matcher startup|resume|clear|compact) and UserPromptSubmit: command ~/.config/coord/hook
+# Never fails the session: any error ends with exit 0 and no output.
+set -uo pipefail
+trap 'exit 0' ERR
+
+input=$(cat)
+# call log (one line per call): ~/.local/state/coord/hook.log
+mkdir -p "$HOME/.local/state/coord" && printf '%s %s source=%s dir=%s\n' "$(date '+%F %T')" \
+  "$(sed -nE 's/.*"hook_event_name" *: *"([A-Za-z]+)".*/\1/p' <<<"$input" | head -1)" \
+  "$(sed -nE 's/.*"source" *: *"([a-z]+)".*/\1/p' <<<"$input" | head -1)" "${CLAUDE_PROJECT_DIR:-?}" \
+  >> "$HOME/.local/state/coord/hook.log" 2>/dev/null || true
+event=$(sed -nE 's/.*"hook_event_name" *: *"([A-Za-z]+)".*/\1/p' <<<"$input" | head -1)
+dir=${CLAUDE_PROJECT_DIR:-$PWD}
+cd "$dir" 2>/dev/null || exit 0
+
+# org folder: first coord/hats.conf above the session's start folder
+root=""; d=$dir
+while [ "$d" != / ]; do [ -f "$d/coord/hats.conf" ] && { root=$d/coord; break; }; d=$(dirname "$d"); done
+[ -n "$root" ] || exit 0
+
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+export COORD_SELF; COORD_SELF=$(basename "$dir")
+me=$COORD_SELF
+hats=$(awk -v s="$me" '$1 !~ /^#/ && $2==s {print $1}' "$root/hats.conf")
+
+session_start() {
+  echo "# coord is active for this session"
+  echo "Org folder: $root. You are session \`$me\`; hats you wear: ${hats:-none}."
+  echo "Hats: $(awk '$1 !~ /^#/ {printf "%s (worn by %s) ", $1, $2}' "$root/hats.conf")"
+  echo "These rules and adapters apply from now on, also to anything planned earlier in this conversation: if you"
+  echo "planned to give John a line for another task, or to ask him to relay something, use coord instead."
+  echo
+  cat "$here/RULES.md"
+  local a
+  for a in "$root"/hats/*/adapters.md; do [ -f "$a" ] && { echo; cat "$a"; }; done
+  local h budget
+  for h in $hats; do
+    echo; echo "## You wear the \`$h\` hat"
+    budget=$(( 9500 - $(base_size) ))
+    if [ -f "$root/hats/$h/hat.md" ] && [ "$(wc -c < "$root/hats/$h/hat.md")" -lt "$budget" ]; then
+      cat "$root/hats/$h/hat.md"
+    else
+      echo "Read \`$root/hats/$h/hat.md\` now, before anything else: it is what you do with each message to this hat."
+    fi
+  done
+  local pending warn
+  pending=$("$here/coord" inbox 2>/dev/null) || true
+  warn=$("$here/coord" check) || true
+  if [ -n "$pending" ]; then
+    echo; echo "## Coord messages waiting for you (sent while this session was closed or busy)"
+    echo "$pending"
+    echo "Handle them per the rules above, oldest first."
+  fi
+  [ -n "$warn" ] && { echo; echo "$warn"; }
+  return 0
+}
+# size of everything except the hat text (plus 1500 for header and inbox), to stay under Claude Code's 10,000 cap
+base_size() { cat "$here/RULES.md" "$root"/hats/*/adapters.md 2>/dev/null | wc -c | awk '{print $1 + 1500}'; }
+
+prompt_submit() {
+  # only for coord messages: the envelope "[#n <from> -> <to>]" anywhere in the prompt
+  local env
+  env=$(grep -oE '\[#[0-9]+ [^] ]+ -> [^] ]+( re #[0-9]+)?\]' <<<"$input" | head -1) || true
+  [ -n "$env" ] || return 0
+  local to hat
+  to=$(sed -E 's/^\[#[0-9]+ [^ ]+ -> ([^] ]+).*/\1/' <<<"$env")
+  echo "coord: this prompt contains coord message $env. Follow the coord rules given at session start (or \`mise run coord:rules\`)."
+  case $to in *@*) hat=${to%@*}
+    if grep -qx "$hat" <<<"$hats"; then
+      echo "You wear the \`$hat\` hat: handle it exactly as \`$root/hats/$hat/hat.md\` says (re-read it now). Reply with \`mise run coord:reply\`."
+    fi;;
+  esac
+  return 0
+}
+
+# Wake this session (start a turn) by posting to its own messaging socket. Claude Code documents this as the way
+# for a hook to reach its own session; format as in Claude Code's own help text. Runs in the background after a
+# short delay, so the hook returns at once and the session has finished starting.
+wake() {
+  [ -n "${CLAUDE_CODE_MESSAGING_SOCKET:-}" ] && [ -S "$CLAUDE_CODE_MESSAGING_SOCKET" ] || return 0
+  command -v nc >/dev/null || return 0
+  local text=$1
+  text=${text//\\/\\\\}; text=${text//\"/\\\"}
+  ( sleep 4
+    { printf '{"type":"auth","token":"%s"}\n' "${CLAUDE_CODE_MESSAGING_TOKEN:-}"
+      printf '{"type":"user","message":{"role":"user","content":"%s"}}\n' "$text"; sleep 1; } \
+      | nc -U "$CLAUDE_CODE_MESSAGING_SOCKET" >/dev/null 2>&1
+    printf '%s wake sent dir=%s\n' "$(date '+%F %T')" "$dir" >> "$HOME/.local/state/coord/hook.log" 2>/dev/null
+  ) </dev/null >/dev/null 2>&1 &
+  disown 2>/dev/null || true
+}
+
+wake_text='coord wake-up (automatic, from the coord hook, not from John): this session just started or resumed. Using the coord rules and adapters in your context: (1) if your current plan gives John a line for another task, or asks him to relay something, send it with coord now instead; (2) handle any coord messages waiting for you. Do not ask John about this wake-up. If nothing needs doing, reply with exactly: coord: nothing to send'
+
+case $event in
+  SessionStart)
+    session_start
+    src=$(sed -nE 's/.*"source" *: *"([a-z]+)".*/\1/p' <<<"$input" | head -1)
+    case $src in
+      resume) wake "$wake_text";;
+      startup|clear) [ -n "$("$here/coord" inbox 2>/dev/null)" ] && wake "$wake_text";;
+    esac;;
+  UserPromptSubmit) prompt_submit;;
+esac
+exit 0

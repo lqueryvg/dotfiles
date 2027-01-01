@@ -4,3 +4,44 @@ trusted_config_paths = ["~/projects"]
 [tools]
 # Use aqua backend for neovim — vfox backend is broken on x86_64 macOS
 "aqua:neovim/neovim" = "0.11.7"
+
+# coord: messages between parallel Claude Code sessions (script: ~/.config/coord/coord)
+[tasks."coord:send"]
+description = "send <to hat|session> <type> [re=<n>] <text>: log it, print the line to SendMessage"
+run = '"$HOME/.config/coord/coord" send'
+
+[tasks."coord:reply"]
+description = "reply <n> <type> <text>: answer message n"
+run = '"$HOME/.config/coord/coord" reply'
+
+[tasks."coord:done"]
+description = "done <n> [text]: close message n"
+run = '"$HOME/.config/coord/coord" done'
+
+[tasks."coord:inbox"]
+description = "messages to me or my hats with no reply yet"
+run = '"$HOME/.config/coord/coord" inbox'
+
+[tasks."coord:log"]
+description = "log [n]: last n messages"
+run = '"$HOME/.config/coord/coord" log'
+
+[tasks."coord:whoami"]
+description = "this session's name, hats and org folder"
+run = '"$HOME/.config/coord/coord" whoami'
+
+[tasks."coord:rules"]
+description = "the rules sessions follow for coord messages"
+run = 'cat "$HOME/.config/coord/RULES.md"'
+
+[tasks."coord:setup"]
+description = "how to infer hats from a project's rules (for Claude)"
+run = '"$HOME/.config/coord/coord" setup'
+
+[tasks."coord:stamp"]
+description = "stamp <hat> <file>...: record the files a hat was inferred from"
+run = '"$HOME/.config/coord/coord" stamp'
+
+[tasks."coord:check"]
+description = "warn about hats whose sources changed"
+run = '"$HOME/.config/coord/coord" check'

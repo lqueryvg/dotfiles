@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# coord: ids, envelopes and a readable log for messages between parallel Claude Code sessions.
+# Transport is Claude Code's own SendMessage; this script only numbers, formats and records.
+#
+# Org folder: first <dir>/coord/hats.conf found walking up from $PWD. It holds:
+#   hats.conf            one line per hat: "<hat> <session>"
+#   hats/<hat>/types     allowed message types, one per line ("question" and "info" always allowed)
+#   hats/<hat>/hat.md    what the wearer does with each message type
+#   log.md               every message, one table row each (created on first send)
+#
+# Usage:
+#   coord send <to> <type> [re=<n>] <text...>   to = hat or session; prints the envelope line to send
+#   coord reply <n> <type> <text...>            answer message n (goes to its sender)
+#   coord done <n> [text...]                    close message n (reply of type done, default text "ok")
+# Types always allowed: question, info, done, waiting ("John's yes needed in <session> window: <what>").
+#   coord inbox                                 messages to me or my hats with no reply yet
+#   coord log [n]                               last n messages (default 20)
+#   coord hats                                  hat -> session
+#   coord whoami
+#   coord stamp <hat> <file>...                 record the files a hat was inferred from (hats/<hat>/sources)
+#   coord check                                 warn about hats whose sources changed since stamped
+#   coord rules | setup                         print RULES.md (for every session) or SETUP.md (infer hats)
+set -euo pipefail
+cd "${MISE_ORIGINAL_CWD:-$PWD}"   # mise runs global tasks from ~
+
+die() { echo "coord: $*" >&2; exit 1; }
+
+find_root() {
+  local d=$PWD
+  while [ "$d" != / ]; do
+    [ -f "$d/coord/hats.conf" ] && { echo "$d/coord"; return; }
+    d=$(dirname "$d")
+  done
+  die "no coord/hats.conf found above $PWD"
+}
+
+# session name = the Claude session's start folder name (John's convention: title = folder name)
+whoami_() {
+  if [ -n "${COORD_SELF:-}" ]; then echo "$COORD_SELF"; return; fi
+  if [ -n "${CLAUDE_PID:-}" ]; then
+    local cwd
+    cwd=$(lsof -a -p "$CLAUDE_PID" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)
+    [ -n "$cwd" ] && { basename "$cwd"; return; }
+  fi
+  basename "$PWD"
+}
+
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+case ${1:-} in
+  rules) cat "$HERE/RULES.md"; exit;;
+  setup) cat "$HERE/SETUP.md"; exit;;
+esac
+
+ROOT=$(find_root)
+LOG=$ROOT/log.md
+ME=$(whoami_)
+
+hat_session() { awk -v h="$1" '$1==h {print $2}' "$ROOT/hats.conf"; }
+my_hats() { awk -v s="$ME" '$2==s {print $1}' "$ROOT/hats.conf"; }
+is_hat() { [ -n "$(hat_session "$1")" ]; }
+
+check_type() { # hat type
+  case $2 in question|info|done|waiting) return;; esac
+  [ -n "$1" ] || die "type '$2' needs a hat (without a hat only question, info, done, waiting)"
+  local f=$ROOT/hats/$1/types
+  [ -f "$f" ] && grep -qx "$2" "$f" || die "type '$2' not allowed for hat '$1' (see $f)"
+}
+
+init_log() {
+  [ -f "$LOG" ] || printf '# Messages\n\nWritten by coord. One row per message, newest last.\n\n| # | When | From | To | Type | Re | Text |\n|---|---|---|---|---|---|---|\n' > "$LOG"
+}
+
+# rows as tab-separated: id when from to type re text
+rows() {
+  [ -f "$LOG" ] || return 0
+  awk -F' \\| ' '/^\| [0-9]+ \|/ {
+    sub(/^\| /, "", $1); t=$7; for (i=8; i<=NF; i++) t=t " | " $i; sub(/ \|$/, "", t); gsub(/\\\|/, "|", t)
+    print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" t }' "$LOG"
+}
+
+lock() { local i=0; until mkdir "$ROOT/.lock" 2>/dev/null; do i=$((i+1)); [ $i -gt 50 ] && die "log locked ($ROOT/.lock)"; sleep 0.1; done; trap 'rmdir "$ROOT/.lock"' EXIT; }
+
+# write(from_label, to_label, type, re, text) -> prints envelope
+write() {
+  lock; init_log
+  local n; n=$(( $(rows | tail -1 | cut -f1 | grep -E '^[0-9]+$' || echo 0) + 1 ))
+  local esc=${5//|/\\|}
+  printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$n" "$(date '+%Y-%m-%d %H:%M')" "$1" "$2" "$3" "${4:--}" "$esc" >> "$LOG"
+  local re=""; [ -n "$4" ] && re=" re #$4"
+  echo "[#$n $1 -> $2$re] $3: $5"
+}
+
+cmd_send() {
+  [ $# -ge 3 ] || die "usage: coord send <to> <type> [re=<n>] <text...>"
+  local to=$1 type=$2 re=""; shift 2
+  case ${1:-} in re=*) re=${1#re=}; shift;; esac
+  local text="$*" hat="" to_label
+  if is_hat "$to"; then hat=$to; to_label="$to@$(hat_session "$to")"; else to_label=$to; fi
+  check_type "$hat" "$type"
+  write "$ME" "$to_label" "$type" "$re" "$text"
+  echo "send to: ${to_label#*@}" >&2
+}
+
+cmd_reply() {
+  [ $# -ge 3 ] || die "usage: coord reply <n> <type> <text...>"
+  local n=$1 type=$2; shift 2
+  local row; row=$(rows | awk -F'\t' -v n="$n" '$1==n') || true
+  [ -n "$row" ] || die "no message #$n"
+  local from to hat="" from_label=$ME
+  from=$(cut -f3 <<<"$row"); to=$(cut -f4 <<<"$row")
+  # answering as the hat it was sent to, or to the hat it came from
+  case $to in *@*) hat=${to%@*}; from_label="$hat@$ME";; esac
+  case $from in *@*) hat=${from%@*};; esac
+  local dest=${from#*@}
+  case $to in *@*) ;; *) [ "$type" = waiting ] && die "only a hat's wearer sends waiting (John is already in your window)";; esac
+  check_type "$hat" "$type"
+  write "$from_label" "$from" "$type" "$n" "$*"
+  echo "send to: $dest" >&2
+}
+
+cmd_done() {
+  [ $# -ge 1 ] || die "usage: coord done <n> [text...]"
+  local n=$1; shift
+  rows | awk -F'\t' -v n="$n" '$6==n && $5!="waiting" {f=1} END {exit !f}' && die "#$n already has a reply: close the last message of the thread"
+  cmd_reply "$n" done "${*:-ok}"
+}
+
+cmd_inbox() {
+  local mine; mine=$(my_hats | tr '\n' ' ')
+  rows | awk -F'\t' -v me="$ME" -v hats=" $mine" '
+    { to=$4; sub(/@.*/, "", to); sess=$4; sub(/.*@/, "", sess)
+      if ($6 != "-" && $5 != "waiting") answered[$6]=1
+      if ($5 == "done") next
+      if ($5 == "waiting") wre[$1]=$6
+      if (sess==me || index(hats, " " to " ")) { id[++k]=$1; line[$1]=$0 } }
+    END { for (i=1; i<=k; i++) if (!answered[id[i]] && !(id[i] in wre && answered[wre[id[i]]])) { split(line[id[i]], f, "\t")
+      r=(f[6]=="-")?"":" re #" f[6]; print "[#" f[1] " " f[3] " -> " f[4] r "] " f[5] ": " f[7] "   (" f[2] ")" } }'
+}
+
+sum() { shasum -a 256 "$1" 2>/dev/null | cut -c1-16 || echo missing; }
+
+cmd_stamp() {
+  [ $# -ge 2 ] || die "usage: coord stamp <hat> <file>..."
+  local hat=$1; shift
+  [ -d "$ROOT/hats/$hat" ] || die "no hat '$hat' in $ROOT/hats"
+  local f out=$ROOT/hats/$hat/sources
+  : > "$out"
+  for f in "$@"; do f=$(cd "$(dirname "$f")" && pwd)/$(basename "$f"); [ -f "$f" ] || die "not a file: $f"; echo "$(sum "$f") $f" >> "$out"; done
+  echo "stamped $# sources for hat $hat"
+}
+
+cmd_check() { # prints one warning line per changed source; exit 1 if any
+  local src hat bad=0 h f
+  for src in "$ROOT"/hats/*/sources; do
+    [ -f "$src" ] || continue
+    hat=$(basename "$(dirname "$src")")
+    while read -r h f; do
+      [ "$(sum "$f")" = "$h" ] || { echo "coord: hat '$hat' may be stale: $f changed since setup (mise run coord:setup)"; bad=1; }
+    done < "$src"
+  done
+  return $bad
+}
+
+cmd_log() {
+  rows | tail -n "${1:-20}" | awk -F'\t' '{ r=($6=="-")?"":" re #" $6; print $2 "  [#" $1 " " $3 " -> " $4 r "] " $5 ": " $7 }'
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  send) cmd_send "$@";;
+  reply) cmd_reply "$@";;
+  done) cmd_done "$@";;
+  inbox) cmd_check >&2 || true; cmd_inbox;;
+  stamp) cmd_stamp "$@";;
+  check) cmd_check && echo "all hats current";;
+  log) cmd_log "$@";;
+  hats) cat "$ROOT/hats.conf";;
+  whoami) echo "$ME (hats: $(my_hats | tr '\n' ' '))  org: $ROOT";;
+  *) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 2;;
+esac
