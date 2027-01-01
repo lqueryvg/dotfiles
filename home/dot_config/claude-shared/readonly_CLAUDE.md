@@ -264,6 +264,8 @@ I don't like to see Sids in IAM statements; they are not considered best practic
 
 A message starting `[#n <from> -> <to>]`, any coord work (`mise run coord:*`), or a project rule telling you to pass something to another task via me: if a `coord/hats.conf` exists in a folder above, run `mise run coord:rules` first and follow them.
 
+To change how coord works, to add it to a project, or when asked about coordinating parallel tasks: read `~/.config/coord/README.md` first (`mise run coord:help`).
+
 ## Private notes
 
 Laptop-only additions (client details, examples), not in dotfiles:

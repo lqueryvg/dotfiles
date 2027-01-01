@@ -19,7 +19,7 @@
 #   coord whoami
 #   coord stamp <hat> <file>...                 record the files a hat was inferred from (hats/<hat>/sources)
 #   coord check                                 warn about hats whose sources changed since stamped
-#   coord rules | setup                         print RULES.md (for every session) or SETUP.md (infer hats)
+#   coord rules | setup | help                  print RULES.md (every session), SETUP.md (infer hats), README.md (design)
 set -euo pipefail
 cd "${MISE_ORIGINAL_CWD:-$PWD}"   # mise runs global tasks from ~
 
@@ -49,6 +49,7 @@ HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 case ${1:-} in
   rules) cat "$HERE/RULES.md"; exit;;
   setup) cat "$HERE/SETUP.md"; exit;;
+  help) cat "$HERE/README.md"; exit;;
 esac
 
 ROOT=$(find_root)

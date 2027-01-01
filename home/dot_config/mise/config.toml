@@ -45,3 +45,7 @@ run = '"$HOME/.config/coord/coord" stamp'
 [tasks."coord:check"]
 description = "warn about hats whose sources changed"
 run = '"$HOME/.config/coord/coord" check'
+
+[tasks."coord:help"]
+description = "how coord works, how to change it or add it to a project"
+run = '"$HOME/.config/coord/coord" help'
